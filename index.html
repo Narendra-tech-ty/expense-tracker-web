@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpenseFlow — Smart Budget Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f1a; --card: #151826; --border: #232640;
+      --accent: #6c63ff; --green: #00e5b0; --red: #ff6b6b;
+      --text: #f0f0ff; --muted: #7e82a8; --input: #1b1e32;
+    }
+    body {
+      background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      padding: 36px 16px 60px;
+    }
+    header { text-align: center; margin-bottom: 28px; }
+    header .tag {
+      font-family: 'Space Grotesk', sans-serif; font-size: 11px; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--green); margin-bottom: 8px;
+    }
+    header h1 {
+      font-family: 'Space Grotesk', sans-serif; font-size: clamp(26px, 5vw, 40px);
+      background: linear-gradient(120deg, #fff 30%, var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .container { width: 100%; max-width: 560px; display: grid; gap: 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 24px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+    .stat-box { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 14px 8px; }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+    .stat-val { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; }
+    .stat-val.bal { color: var(--text); }
+    .stat-val.inc { color: var(--green); }
+    .stat-val.exp { color: var(--red); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%; background: var(--input); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px; padding: 12px 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px; cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, var(--accent), #9b8ffd); margin-top: 6px;
+    }
+    .btn:hover { opacity: 0.92; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+    .toolbar h2 { font-family: 'Space Grotesk', sans-serif; font-size: 16px; }
+    .mini-btn {
+      background: var(--input); border: 1px solid var(--border); color: var(--green);
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+    .bar-wrap { margin-top: 18px; }
+    .bar-track { height: 10px; background: var(--input); border-radius: 99px; overflow: hidden; display: flex; }
+    .bar-inc { background: var(--green); transition: width 0.3s; }
+    .bar-exp { background: var(--red); transition: width 0.3s; }
+    .bar-note { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+
+    .tx-list { display: grid; gap: 10px; max-height: 280px; overflow-y: auto; }
+    .tx-item {
+      background: var(--input); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tx-title { font-weight: 500; font-size: 14px; }
+    .tx-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .tx-right { display: flex; align-items: center; gap: 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; }
+    .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+    .del-btn:hover { color: var(--red); }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+    footer { margin-top: 28px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="tag">Personal Finance Dashboard</div>
+    <h1>ExpenseFlow</h1>
+  </header>
+
+  <div class="container">
+    <!-- Summary Card -->
+    <div class="card">
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="stat-label">Balance</div>
+          <div class="stat-val bal" id="balance">₹0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Income</div>
+          <div class="stat-val inc" id="income">₹0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Expense</div>
+          <div class="stat-val exp" id="expense">₹0.00</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-track">
+          <div class="bar-inc" id="incBar" style="width: 50%"></div>
+          <div class="bar-exp" id="expBar" style="width: 50%"></div>
+        </div>
+        <div class="bar-note">
+          <span id="ratioText">Savings Ratio: 0%</span>
+          <span id="countText">0 transactions</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Transaction Card -->
+    <div class="card">
+      <form id="txForm" class="form-grid">
+        <div class="full">
+          <label for="title">Description</label>
+          <input type="text" id="title" placeholder="e.g., Internship Stipend, Mess Fee, Books" required />
+        </div>
+        <div>
+          <label for="amount">Amount (₹)</label>
+          <input type="number" id="amount" step="0.01" min="0.01" placeholder="500" required />
+        </div>
+        <div>
+          <label for="type">Type</label>
+          <select id="type">
+            <option value="expense">Expense (-)</option>
+            <option value="income">Income (+)</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="category">Category</label>
+          <select id="category">
+            <option value="Food & Dining">Food & Dining</option>
+            <option value="Travel & Fuel">Travel & Fuel</option>
+            <option value="College & Books">College & Books</option>
+            <option value="Bills & Recharge">Bills & Recharge</option>
+            <option value="Salary / Stipend">Salary / Stipend</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="full">
+          <button type="submit" class="btn">+ Add Transaction</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- History Card -->
+    <div class="card">
+      <div class="toolbar">
+        <h2>Transactions</h2>
+        <div>
+          <button type="button" class="mini-btn" onclick="exportCSV()">⬇ Export CSV</button>
+          <button type="button" class="mini-btn" style="color:#ff6b6b" onclick="clearAll()">Clear</button>
+        </div>
+      </div>
+      <div class="tx-list" id="txList"></div>
+    </div>
+  </div>
+
+  <footer>Built with ❤ by Narendra · BCA Portfolio Project</footer>
+
+  <script>
+    const STORAGE_KEY = 'expenseflow_tx_v1';
+    let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      render();
+    }
+
+    function render() {
+      const inc = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const exp = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const bal = inc - exp;
+
+      document.getElementById('balance').textContent = fmt(bal);
+      document.getElementById('income').textContent = fmt(inc);
+      document.getElementById('expense').textContent = fmt(exp);
+
+      const total = inc + exp;
+      document.getElementById('incBar').style.width = total ? `${(inc / total) * 100}%` : '50%';
+      document.getElementById('expBar').style.width = total ? `${(exp / total) * 100}%` : '50%';
+
+      const savingsPct = inc > 0 ? Math.max(0, Math.round(((inc - exp) / inc) * 100)) : 0;
+      document.getElementById('ratioText').textContent = `Savings Ratio: ${savingsPct}%`;
+      document.getElementById('countText').textContent = `${transactions.length} transaction${transactions.length === 1 ? '' : 's'}`;
+
+      const list = document.getElementById('txList');
+      if (!transactions.length) {
+        list.innerHTML = '<div class="empty">No transactions yet. Add your first income or expense above!</div>';
+        return;
+      }
+
+      list.innerHTML = transactions.map(t => `
+        <div class="tx-item">
+          <div>
+            <div class="tx-title">${t.title}</div>
+            <div class="tx-meta">${t.category} · ${t.date}</div>
+          </div>
+          <div class="tx-right" style="color: ${t.type === 'income' ? 'var(--green)' : 'var(--red)'}">
+            <span>${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</span>
+            <button type="button" class="del-btn" onclick="deleteTx(${t.id})" title="Delete">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('txForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const type = document.getElementById('type').value;
+      const category = document.getElementById('category').value;
+
+      if (!title || isNaN(amount) || amount <= 0) return;
+
+      transactions.unshift({
+        id: Date.now(),
+        title,
+        amount,
+        type,
+        category,
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      });
+
+      e.target.reset();
+      saveAndRender();
+    });
+
+    function deleteTx(id) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveAndRender();
+    }
+
+    function clearAll() {
+      if (!transactions.length) return;
+      transactions = [];
+      saveAndRender();
+    }
+
+    function exportCSV() {
+      if (!transactions.length) return alert('No transactions to export.');
+      const rows = [['Date', 'Title', 'Category', 'Type', 'Amount']];
+      transactions.forEach(t => rows.push([t.date, `"${t.title}"`, `"${t.category}"`, t.type, t.amount]));
+      const csv = rows.map(r => r.join(',')).join('
+');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'expenseflow_report.csv';
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
